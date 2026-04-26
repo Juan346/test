@@ -5,13 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Juego 3D - Olimpiadas Matemáticas</title>
     <script src="/socket.io/socket.io.js"></script>
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
-            }
-        }
-    </script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -21,7 +14,7 @@
             padding: 20px;
             color: white;
         }
-        .container { max-width: 1400px; margin: 0 auto; }
+        .container { max-width: 1200px; margin: 0 auto; }
         .header {
             background: rgba(255,255,255,0.1);
             backdrop-filter: blur(10px);
@@ -54,6 +47,7 @@
             backdrop-filter: blur(10px);
             padding: 30px;
             border-radius: 15px;
+            min-height: 400px;
         }
         .waiting-area {
             text-align: center;
@@ -219,49 +213,46 @@
         }
         .voice-btn:hover { background: rgba(255,255,255,0.3); transform: scale(1.1); }
         
-        /* Estilos para notación matemática */
-        .sqrt {
+        .category-badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
             display: inline-block;
-            position: relative;
-            font-size: 1.2em;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-bottom: 15px;
         }
-        .sqrt-inner {
-            display: inline-block;
-            border-top: 1px solid currentColor;
-            padding: 0 2px;
-        }
-        .fraction {
+        
+        /* Fracciones */
+        .fraction-large {
             display: inline-flex;
             flex-direction: column;
             align-items: center;
             vertical-align: middle;
+            margin: 0 2px;
         }
-        .fraction sup {
-            font-size: 0.7em;
-            border-bottom: 1px solid currentColor;
-            padding: 0 2px;
-        }
-        .fraction sub {
-            font-size: 0.7em;
-            padding: 0 2px;
-        }
-        sup, sub {
+        .fraction-large .numerator {
             font-size: 0.75em;
-            line-height: 1;
+            border-bottom: 1px solid currentColor;
+            padding: 0 3px;
         }
-        .category-badge {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 5px 12px;
-            border-radius: 20px;
-            display: inline-block;
-            font-size: 12px;
-            margin-bottom: 15px;
+        .fraction-large .denominator {
+            font-size: 0.75em;
+            padding: 2px 3px 0;
         }
-        .question-content {
-            font-size: 24px;
-            margin: 20px 0;
-            line-height: 1.5;
+        .fraction-large-negative {
+            color: #f56565;
+        }
+        .sqrt {
+            display: inline-flex;
+            align-items: center;
+        }
+        .sqrt-inner {
+            border-top: 1px solid currentColor;
+            padding: 0 2px;
+            margin-left: 2px;
+        }
+        .negative-number {
+            color: #f56565;
         }
     </style>
 </head>
@@ -283,13 +274,13 @@
         
         <div class="main">
             <div id="gameArea" class="question-area">
-                <div class="waiting-area">
+                <div class="waiting-area" id="waitingArea">
                     <div class="spinner"></div>
                     <h2>🎮 Sala de Espera</h2>
                     <p>Esperando jugadores...</p>
-                    <button id="readyBtn" class="ready-btn" onclick="toggleReady()">👍 Estoy Listo</button>
+                    <button id="readyBtn" class="ready-btn">👍 Estoy Listo</button>
                     <div id="readyInfo"></div>
-                    <button id="startBtn" class="start-btn" style="display:none;" onclick="startGame()">🚀 Iniciar Juego 3D</button>
+                    <button id="startBtn" class="start-btn" style="display:none;">🚀 Iniciar Juego</button>
                 </div>
             </div>
             
@@ -313,129 +304,7 @@
         </div>
     </div>
 
-    <script type="module">
-        import * as THREE from 'three';
-        import { OrbitControls } from 'https://unpkg.com/three@0.128.0/examples/jsm/controls/OrbitControls.js';
-        
-        let scene, camera, renderer, controls, currentModel = null;
-        
-        function init3D() {
-            const container = document.getElementById('geometry-canvas');
-            if (!container) return;
-            
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x1a1a2e);
-            scene.fog = new THREE.FogExp2(0x1a1a2e, 0.02);
-            
-            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-            camera.position.set(5, 5, 5);
-            camera.lookAt(0, 0, 0);
-            
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            renderer.shadowMap.enabled = true;
-            container.innerHTML = '';
-            container.appendChild(renderer.domElement);
-            
-            controls = new OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.05;
-            controls.autoRotate = true;
-            controls.autoRotateSpeed = 2;
-            controls.enableZoom = true;
-            
-            const ambientLight = new THREE.AmbientLight(0x404040);
-            scene.add(ambientLight);
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-            directionalLight.position.set(5, 10, 7);
-            directionalLight.castShadow = true;
-            scene.add(directionalLight);
-            const backLight = new THREE.PointLight(0x4466cc, 0.5);
-            backLight.position.set(-2, 1, -3);
-            scene.add(backLight);
-            
-            const gridHelper = new THREE.GridHelper(20, 20, 0x888888, 0x444444);
-            scene.add(gridHelper);
-            
-            animate();
-        }
-        
-        function animate() {
-            if (!renderer) return;
-            requestAnimationFrame(animate);
-            if (controls) controls.update();
-            if (renderer && scene && camera) {
-                renderer.render(scene, camera);
-            }
-        }
-        
-        function createCube(size) {
-            const geometry = new THREE.BoxGeometry(size, size, size);
-            const material = new THREE.MeshStandardMaterial({ color: 0x667eea, metalness: 0.3, roughness: 0.2 });
-            const cube = new THREE.Mesh(geometry, material);
-            cube.castShadow = true;
-            cube.receiveShadow = true;
-            return cube;
-        }
-        
-        function createSphere(radius) {
-            const geometry = new THREE.SphereGeometry(radius, 32, 32);
-            const material = new THREE.MeshStandardMaterial({ color: 0x48bb78, metalness: 0.2, roughness: 0.3 });
-            const sphere = new THREE.Mesh(geometry, material);
-            sphere.castShadow = true;
-            return sphere;
-        }
-        
-        function createCylinder(radius, height) {
-            const geometry = new THREE.CylinderGeometry(radius, radius, height, 32);
-            const material = new THREE.MeshStandardMaterial({ color: 0xed8936, metalness: 0.4, roughness: 0.2 });
-            const cylinder = new THREE.Mesh(geometry, material);
-            cylinder.castShadow = true;
-            return cylinder;
-        }
-        
-        function createPyramid(size) {
-            const geometry = new THREE.ConeGeometry(size * 0.7, size, 4);
-            const material = new THREE.MeshStandardMaterial({ color: 0xf56565, metalness: 0.3, roughness: 0.2 });
-            const pyramid = new THREE.Mesh(geometry, material);
-            pyramid.castShadow = true;
-            return pyramid;
-        }
-        
-        function display3DFigure(geometryData) {
-            if (!scene) init3D();
-            if (currentModel) scene.remove(currentModel);
-            
-            let model;
-            switch(geometryData?.type) {
-                case 'cube':
-                    model = createCube(geometryData.params?.size || 2);
-                    break;
-                case 'sphere':
-                    model = createSphere(geometryData.params?.radius || 1.5);
-                    break;
-                case 'cylinder':
-                    model = createCylinder(geometryData.params?.radius || 1, geometryData.params?.height || 3);
-                    break;
-                case 'pyramid':
-                    model = createPyramid(geometryData.params?.size || 2);
-                    break;
-                default:
-                    model = createCube(2);
-            }
-            
-            if (model) {
-                scene.add(model);
-                currentModel = model;
-                camera.position.set(4, 3, 5);
-                controls.target.set(0, 0, 0);
-            }
-        }
-        
-        window.display3DFigure = display3DFigure;
-    </script>
-    
-    <script type="text/javascript">
+    <script>
         let socket = null;
         let roomId = null;
         let user = null;
@@ -446,7 +315,6 @@
         let gameActive = false;
         let isReady = false;
         let gameResults = null;
-        let speechSynthesisEnabled = true;
         
         const token = localStorage.getItem('token');
         if (!token) window.location.href = '/';
@@ -459,72 +327,25 @@
             return new URLSearchParams(window.location.search).get('roomId');
         }
         
-        // Función para formatear notación matemática a HTML
-        // Función para formatear notación matemática a HTML
-function formatMathToHTML(text) {
-    if (!text) return '';
-    
-    let formatted = text;
-    
-    // Proteger HTML existente
-    let protectedHtml = [];
-    let counter = 0;
-    formatted = formatted.replace(/<[^>]+>/g, (match) => {
-        const placeholder = `__HTML_PROTECT_${counter}__`;
-        protectedHtml.push({ placeholder, html: match });
-        counter++;
-        return placeholder;
-    });
-    
-    // Formatear raíces cuadradas
-    formatted = formatted.replace(/√\(?(\d+)\)?/g, '<span class="sqrt">√<span class="sqrt-inner">$1</span></span>');
-    formatted = formatted.replace(/√\(?([a-zA-Z])\)?/g, '<span class="sqrt">√<span class="sqrt-inner">$1</span></span>');
-    
-    // Formatear potencias
-    formatted = formatted.replace(/\^2/g, '²');
-    formatted = formatted.replace(/\^3/g, '³');
-    formatted = formatted.replace(/\^4/g, '⁴');
-    formatted = formatted.replace(/([a-zA-Z0-9])\^2/g, '$1²');
-    formatted = formatted.replace(/([a-zA-Z0-9])\^3/g, '$1³');
-    
-    // Formatear multiplicación
-    formatted = formatted.replace(/\*/g, '×');
-    
-    // Formatear fracciones
-    formatted = formatted.replace(/(\d+)\/(\d+)/g, '<span class="fraction"><sup>$1</sup>/<sub>$2</sub></span>');
-    
-    // Restaurar HTML protegido
-    protectedHtml.forEach(({ placeholder, html }) => {
-        formatted = formatted.replace(placeholder, html);
-    });
-    
-    return formatted;
-}
-        
-        function speak(text) {
-            if (!speechSynthesisEnabled) return;
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'es-ES';
-            utterance.rate = 0.9;
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(utterance);
+        // Función para formatear notación matemática
+        function formatMathText(text) {
+            if (!text) return '';
+            let formatted = text;
+            formatted = formatted.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="fraction-large"><span class="numerator">$1</span><span class="denominator">$2</span></span>');
+            formatted = formatted.replace(/\\frac\{-([^{}]+)\}\{([^{}]+)\}/g, '<span class="fraction-large-negative">-<span class="fraction-large"><span class="numerator">$1</span><span class="denominator">$2</span></span></span>');
+            formatted = formatted.replace(/\\sqrt\{([^{}]+)\}/g, '<span class="sqrt">√<span class="sqrt-inner">$1</span></span>');
+            formatted = formatted.replace(/([a-zA-Z0-9])\^{([^{}]+)\}/g, '$1<sup>$2</sup>');
+            formatted = formatted.replace(/(\d+)\/(\d+)/g, '<span class="fraction-large"><span class="numerator">$1</span><span class="denominator">$2</span></span>');
+            formatted = formatted.replace(/-(\d+)(?!\d*\/)/g, '<span class="negative-number">-$1</span>');
+            formatted = formatted.replace(/\*/g, '×');
+            return formatted;
         }
         
-        function showVoiceAssistant(message) {
-            const container = document.getElementById('voice-assistant-container');
-            if (!container) return;
-            container.innerHTML = `
-                <div class="voice-assistant">
-                    <div class="voice-icon">🎤</div>
-                    <div style="flex:1">${message}</div>
-                    <button class="voice-btn" onclick="speak('${message.replace(/'/g, "\\'")}')">🔊</button>
-                </div>
-            `;
-            setTimeout(() => {
-                if (container.firstChild) container.firstChild.style.opacity = '0';
-                setTimeout(() => container.innerHTML = '', 3000);
-            }, 5000);
-            speak(message);
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
         
         function connect() {
@@ -547,19 +368,25 @@ function formatMathToHTML(text) {
             socket.on('disconnect', () => {
                 document.getElementById('status').textContent = '🔴 Desconectado';
                 document.getElementById('status').style.background = '#f56565';
+                showNotification('⚠️ Reconectando...', 'error');
             });
             
-            socket.on('room_joined', () => showNotification('✅ Conectado a la sala', 'success'));
+            socket.on('room_joined', () => {
+                showNotification('✅ Conectado a la sala', 'success');
+            });
             
             socket.on('room_state_update', (data) => {
                 updatePlayers(data.players, data.readyPlayers);
                 updateReadyStatus(data.readyPlayers, data.players.length);
+                
                 if (data.hostId === user.id && !gameActive) {
                     isHost = true;
                     const startBtn = document.getElementById('startBtn');
-                    startBtn.style.display = 'block';
-                    const allReady = data.players.length > 1 && data.readyPlayers.length === data.players.length;
-                    startBtn.disabled = !allReady;
+                    if (startBtn) {
+                        startBtn.style.display = 'block';
+                        const allReady = data.players.length > 1 && data.readyPlayers.length === data.players.length;
+                        startBtn.disabled = !allReady;
+                    }
                 }
                 if (data.currentQuestionNumber && data.maxQuestions) {
                     document.getElementById('questionCounter').textContent = `Pregunta ${data.currentQuestionNumber}/${data.maxQuestions}`;
@@ -579,19 +406,18 @@ function formatMathToHTML(text) {
                 canAnswer = true;
                 enableOptions(true);
                 document.getElementById('questionCounter').textContent = `Pregunta ${data.questionNumber}/${data.totalQuestions}`;
-                document.getElementById('feedbackArea').innerHTML = '';
-                
-                if (data.question.geometry3D && window.display3DFigure) {
-                    setTimeout(() => window.display3DFigure(data.question.geometry3D), 100);
-                }
+                const feedbackDiv = document.getElementById('feedbackArea');
+                if (feedbackDiv) feedbackDiv.innerHTML = '';
             });
             
             socket.on('answer_result', (data) => {
                 stopTimer();
                 if (data.correct) {
                     showFeedback(`✅ ¡Correcto! +${data.points} pts`, 'correct');
+                    if (data.explanation) showExplanation(data.explanation, data.steps, data.hint);
                 } else {
                     showFeedback(`❌ Incorrecto`, 'incorrect');
+                    if (data.explanation) showExplanation(data.explanation, data.steps, data.hint);
                 }
                 canAnswer = false;
                 enableOptions(false);
@@ -609,6 +435,7 @@ function formatMathToHTML(text) {
         
         function updatePlayers(players, readyPlayers) {
             const container = document.getElementById('playersList');
+            if (!container) return;
             container.innerHTML = players.map((p, i) => `
                 <div class="player ${readyPlayers.includes(p.id) ? 'ready' : ''} ${i === 0 ? 'host' : ''}">
                     <span>${i === 0 ? '👑' : '👤'} ${escapeHtml(p.username)}</span>
@@ -619,6 +446,7 @@ function formatMathToHTML(text) {
         
         function updateScores(scores) {
             const container = document.getElementById('playersList');
+            if (!container) return;
             container.innerHTML = scores.map((p, i) => `
                 <div class="player ${i === 0 ? 'host' : ''}">
                     <span>${i === 0 ? '👑' : '👤'} ${escapeHtml(p.username)}</span>
@@ -629,95 +457,74 @@ function formatMathToHTML(text) {
         
         function updateReadyStatus(readyPlayers, total) {
             const info = document.getElementById('readyInfo');
-            info.innerHTML = `<div style="margin-top:15px;">Listos: ${readyPlayers.length}/${total}</div>`;
+            if (info) info.innerHTML = `<div style="margin-top:15px;">Listos: ${readyPlayers.length}/${total}</div>`;
         }
         
         function toggleReady() {
             if (gameActive) return;
             isReady = !isReady;
             const btn = document.getElementById('readyBtn');
-            btn.textContent = isReady ? '✅ Listo!' : '👍 Estoy Listo';
-            btn.classList.toggle('ready', isReady);
+            if (btn) {
+                btn.textContent = isReady ? '✅ Listo!' : '👍 Estoy Listo';
+                btn.classList.toggle('ready', isReady);
+            }
             socket.emit('player_ready', { roomId, ready: isReady });
         }
         
         function startGame() {
-            if (isHost && !gameActive) socket.emit('start_game', { roomId });
+            if (isHost && !gameActive) {
+                socket.emit('start_game', { roomId });
+            }
         }
         
         function switchToGame() {
             const area = document.getElementById('gameArea');
-            area.innerHTML = `
-                <div id="geometry-canvas" class="geometry-canvas"></div>
-                <div id="questionText"></div>
-                <div id="optionsArea" class="options"></div>
-                <div id="feedbackArea"></div>
-                <div id="voice-assistant-container"></div>
-            `;
-            setTimeout(() => {
-                if (typeof init3D === 'function') window.init3D = init3D;
-                if (window.init3D) window.init3D();
-            }, 100);
+            if (area) {
+                area.innerHTML = `
+                    <div id="questionText"></div>
+                    <div id="optionsArea" class="options"></div>
+                    <div id="feedbackArea"></div>
+                    <div id="voice-assistant-container"></div>
+                `;
+            }
         }
         
-        // Función principal para mostrar la pregunta con formato matemático
         function displayQuestion(data) {
             const q = data.question;
             const questionTextDiv = document.getElementById('questionText');
+            if (!questionTextDiv) return;
             
-            // Obtener nombre de categoría
-            function getCategoryName(category) {
-                const categories = {
-                    'matematica_basica': 'Matemática Básica',
-                    'algebra': 'Álgebra',
-                    'geometria': 'Geometría 3D',
-                    'calculo': 'Cálculo',
-                    'matematica_discreta': 'Matemática Discreta',
-                    'razonamiento_cuantitativo': 'Razonamiento Cuantitativo'
-                };
-                return categories[category] || 'Matemáticas';
+            // Formatear texto de la pregunta
+            let formattedText = q.text;
+            if (typeof formatMathText === 'function') {
+                formattedText = formatMathText(formattedText);
             }
-            
-            function getTypeIcon(type) {
-                const icons = {
-                    'suma': '➕', 'resta': '➖', 'multiplicacion': '✖️', 'division': '➗',
-                    'fraccion': '🔢', 'porcentaje': '%', 'derivada': '📈', 'integral': '∫',
-                    'conjuntos': '🎯', 'combinatoria': '🃏', 'ecuacion': '✖️', 'problema': '🧠',
-                    'completar': '📝', 'puzzle': '🧩', 'geometria': '📐'
-                };
-                return icons[type] || '📝';
-            }
-            
-            const categoryBadge = `
-                <div class="category-badge">
-                    📚 ${q.categoryName || getCategoryName(q.category)} | 
-                    ${getTypeIcon(q.type)} ${q.type || 'matemáticas'}
-                </div>
-            `;
-            
-            // Formatear el texto de la pregunta
-            const formattedQuestionText = formatMathToHTML(q.text);
             
             questionTextDiv.innerHTML = `
-                ${categoryBadge}
-                <div class="question-content">${formattedQuestionText}</div>
+                <div class="category-badge">📚 ${q.categoryName || 'Matemáticas'}</div>
+                <div class="question-text">${formattedText}</div>
             `;
             
             const optionsDiv = document.getElementById('optionsArea');
-            if (q.options && q.options.length) {
-                optionsDiv.innerHTML = q.options.map(opt => {
-                    const formattedOpt = formatMathToHTML(opt);
-                    return `
-                        <button class="option" onclick="submitAnswer('${escapeHtml(opt).replace(/'/g, "\\'")}')">
-                            ${formattedOpt}
-                        </button>
+            if (optionsDiv) {
+                if (q.options && q.options.length) {
+                    optionsDiv.innerHTML = q.options.map((opt, idx) => {
+                        let formattedOpt = opt;
+                        if (typeof formatMathText === 'function') {
+                            formattedOpt = formatMathText(formattedOpt);
+                        }
+                        return `
+                            <button class="option" onclick="submitAnswer('${escapeHtml(opt).replace(/'/g, "\\'")}')">
+                                ${formattedOpt}
+                            </button>
+                        `;
+                    }).join('');
+                } else {
+                    optionsDiv.innerHTML = `
+                        <input type="text" id="textAnswer" class="text-answer" placeholder="Escribe tu respuesta...">
+                        <button class="submit" onclick="submitAnswer()">Responder</button>
                     `;
-                }).join('');
-            } else {
-                optionsDiv.innerHTML = `
-                    <input type="text" id="textAnswer" class="text-answer" placeholder="Escribe tu respuesta...">
-                    <button class="submit" onclick="submitAnswer()">Responder</button>
-                `;
+                }
             }
         }
         
@@ -729,13 +536,6 @@ function formatMathToHTML(text) {
                 if (input) userAnswer = input.value;
             }
             if (!userAnswer && userAnswer !== 0) return;
-            
-            socket.emit('request_voice_assistance', {
-                roomId,
-                question: currentQuestion.text,
-                userAnswer: userAnswer.toString(),
-                isCorrect: false
-            });
             
             socket.emit('submit_answer', {
                 roomId,
@@ -758,14 +558,14 @@ function formatMathToHTML(text) {
             const bar = document.getElementById('timerBar');
             const text = document.getElementById('timerText');
             if (timer) clearInterval(timer);
-            bar.style.width = '100%';
-            text.textContent = `${seconds}s`;
+            if (bar) bar.style.width = '100%';
+            if (text) text.textContent = `${seconds}s`;
             timer = setInterval(() => {
                 timeLeft--;
-                text.textContent = `${timeLeft}s`;
+                if (text) text.textContent = `${timeLeft}s`;
                 const percent = (timeLeft / seconds) * 100;
-                bar.style.width = `${Math.max(0, percent)}%`;
-                if (timeLeft <= 5) bar.style.background = '#f56565';
+                if (bar) bar.style.width = `${Math.max(0, percent)}%`;
+                if (timeLeft <= 5 && bar) bar.style.background = '#f56565';
                 if (timeLeft <= 0) clearInterval(timer);
             }, 1000);
         }
@@ -774,51 +574,124 @@ function formatMathToHTML(text) {
         
         function showFeedback(msg, type) {
             const div = document.getElementById('feedbackArea');
-            div.innerHTML = `<div class="feedback ${type}">${msg}</div>`;
+            if (div) div.innerHTML = `<div class="feedback ${type}">${msg}</div>`;
+        }
+        
+        function showExplanation(explanation, steps, hint) {
+            const div = document.getElementById('feedbackArea');
+            if (!div) return;
+            
+            let formattedExplanation = explanation;
+            let formattedSteps = steps ? steps.map(s => s) : [];
+            let formattedHint = hint;
+            
+            if (typeof formatMathText === 'function') {
+                formattedExplanation = formatMathText(formattedExplanation);
+                formattedSteps = steps ? steps.map(s => formatMathText(s)) : [];
+                formattedHint = hint ? formatMathText(hint) : '';
+            }
+            
+            let stepsHtml = '';
+            if (formattedSteps && formattedSteps.length) {
+                stepsHtml = `<div style="margin-top:15px;"><strong>📝 Pasos:</strong><ul>${formattedSteps.map(s => `<li>${s}</li>`).join('')}</ul></div>`;
+            }
+            
+            let hintHtml = '';
+            if (formattedHint) {
+                hintHtml = `<div class="hint-box" style="margin-top:15px; background:rgba(237,137,54,0.2); padding:10px; border-radius:8px;"><strong>💡 Pista:</strong> ${formattedHint}</div>`;
+            }
+            
+            div.innerHTML += `
+                <div class="explanation-card" style="background:rgba(255,255,255,0.1); border-radius:15px; padding:20px; margin-top:20px; border-left:5px solid #48bb78;">
+                    <strong>💡 Explicación:</strong>
+                    <p style="margin-top:10px;">${formattedExplanation}</p>
+                    ${stepsHtml}
+                    ${hintHtml}
+                </div>
+            `;
+        }
+        
+        function showVoiceAssistant(message) {
+            const container = document.getElementById('voice-assistant-container');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="voice-assistant">
+                    <div class="voice-icon">🎤</div>
+                    <div style="flex:1">${message}</div>
+                    <button class="voice-btn" onclick="speak('${message.replace(/'/g, "\\'")}')">🔊</button>
+                </div>
+            `;
+            setTimeout(() => {
+                if (container.firstChild) container.firstChild.style.opacity = '0';
+                setTimeout(() => container.innerHTML = '', 3000);
+            }, 5000);
+        }
+        
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'es-ES';
+            utterance.rate = 0.9;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
         }
         
         function showGameEnd(data) {
             const modal = document.getElementById('endModal');
-            document.getElementById('winner').innerHTML = `
-                <div style="font-size:48px;">🏆</div>
-                <h3>¡${escapeHtml(data.winner.username)} es el ganador!</h3>
-                <p>${data.winner.score} puntos</p>
-            `;
-            document.getElementById('finalScores').innerHTML = `
-                <h4>Ranking Final:</h4>
-                ${data.finalScores.map((s, i) => `
-                    <div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid rgba(255,255,255,0.2);">
-                        <span>${i+1}. ${escapeHtml(s.username)}</span>
-                        <span style="color:#48bb78;">${s.score} pts</span>
-                    </div>
-                `).join('')}
-            `;
+            if (!modal) return;
+            
+            const winnerDiv = document.getElementById('winner');
+            if (winnerDiv) {
+                winnerDiv.innerHTML = `
+                    <div style="font-size:48px;">🏆</div>
+                    <h3>¡${escapeHtml(data.winner.username)} es el ganador!</h3>
+                    <p>${data.winner.score} puntos</p>
+                `;
+            }
+            
+            const finalScoresDiv = document.getElementById('finalScores');
+            if (finalScoresDiv) {
+                finalScoresDiv.innerHTML = `
+                    <h4>Ranking Final:</h4>
+                    ${data.finalScores.map((s, i) => `
+                        <div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid rgba(255,255,255,0.2);">
+                            <span>${i+1}. ${escapeHtml(s.username)}</span>
+                            <span style="color:#48bb78;">${s.score} pts</span>
+                        </div>
+                    `).join('')}
+                `;
+            }
             
             const currentUserData = data.finalScores.find(s => s.username === user.username);
             const userAnswers = currentUserData?.answers || [];
             
             let learningHtml = '<h4 style="margin-top:20px;">📚 Resumen de Aprendizaje</h4>';
             userAnswers.forEach((ans, idx) => {
-                const formattedQuestion = formatMathToHTML(ans.question);
-                const formattedExplanation = formatMathToHTML(ans.explanation);
+                let formattedQuestion = ans.question;
+                let formattedExplanation = ans.explanation;
+                if (typeof formatMathText === 'function') {
+                    formattedQuestion = formatMathText(formattedQuestion);
+                    formattedExplanation = formatMathText(formattedExplanation);
+                }
                 learningHtml += `
                     <div class="explanation-item ${ans.isCorrect ? '' : 'wrong-answer'}">
                         <div><strong>Pregunta ${idx + 1}:</strong> ${formattedQuestion}</div>
-                        <div><strong>Tu respuesta:</strong> ${ans.userAnswer}</div>
-                        <div><strong>Respuesta correcta:</strong> ${ans.correctAnswer}</div>
+                        <div><strong>Tu respuesta:</strong> ${escapeHtml(ans.userAnswer)}</div>
+                        <div><strong>Respuesta correcta:</strong> ${escapeHtml(ans.correctAnswer)}</div>
                         <div><strong>Resultado:</strong> ${ans.isCorrect ? '✅ Correcta' : '❌ Incorrecta'}</div>
                         <details>
                             <summary>📖 Ver explicación</summary>
                             <div style="margin-top:10px;">
                                 <p>${formattedExplanation}</p>
-                                ${ans.steps ? `<div><strong>Pasos:</strong><ul>${ans.steps.map(s => `<li>${s}</li>`).join('')}</ul></div>` : ''}
-                                ${ans.hint ? `<div><strong>💡 Pista:</strong> ${ans.hint}</div>` : ''}
+                                ${ans.steps ? `<div><strong>Pasos:</strong><ul>${ans.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>` : ''}
+                                ${ans.hint ? `<div><strong>💡 Pista:</strong> ${escapeHtml(ans.hint)}</div>` : ''}
                             </div>
                         </details>
                     </div>
                 `;
             });
-            document.getElementById('learningSummary').innerHTML = learningHtml;
+            
+            const learningDiv = document.getElementById('learningSummary');
+            if (learningDiv) learningDiv.innerHTML = learningHtml;
             modal.style.display = 'flex';
             stopTimer();
             gameActive = false;
@@ -839,6 +712,7 @@ function formatMathToHTML(text) {
             a.download = `reporte_${user.username}_${Date.now()}.json`;
             a.click();
             URL.revokeObjectURL(url);
+            showNotification('📄 Reporte descargado', 'success');
         }
         
         function showNotification(msg, type) {
@@ -849,14 +723,16 @@ function formatMathToHTML(text) {
             setTimeout(() => div.remove(), 3000);
         }
         
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-        
         function returnHome() { window.location.href = '/dashboard.html'; }
+        
+        // Asignar eventos después de que el DOM esté listo
+        document.addEventListener('DOMContentLoaded', () => {
+            const readyBtn = document.getElementById('readyBtn');
+            if (readyBtn) readyBtn.onclick = toggleReady;
+            
+            const startBtn = document.getElementById('startBtn');
+            if (startBtn) startBtn.onclick = startGame;
+        });
         
         connect();
     </script>
